@@ -107,3 +107,6 @@ docker compose -f docker/docker-compose.yml run --rm -it ansible ansible-playboo
 - успішне виконання Rolling Update;
 - повторний запуск Deployment без змін (`changed=0`);
 - відсутність помилок під час фінальної перевірки (`failed=0`).
+
+  ## ШІ
+ШІ під час виконання завдання не використовувався. 
