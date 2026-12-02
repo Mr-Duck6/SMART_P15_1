@@ -1,0 +1,97 @@
+---
+- name: Get current OpenHAB container information
+  community.docker.docker_container_info:
+    name: "{{ instance.name }}"
+  register: previous_container
+
+- name: Save previous image
+  ansible.builtin.set_fact:
+    previous_image: "{{ previous_container.container.Image }}"
+
+- name: Pull new OpenHAB image
+  community.docker.docker_image:
+    name: "{{ target_image }}"
+    source: pull
+
+- name: Update OpenHAB container
+  block:
+
+    - name: Recreate container with new image
+      community.docker.docker_container:
+        name: "{{ instance.name }}"
+        image: "{{ target_image }}"
+        state: started
+        restart_policy: unless-stopped
+        recreate: true
+
+        published_ports:
+          - "127.0.0.1:{{ instance.http_port }}:8080"
+
+        networks:
+          - name: "{{ docker_network }}"
+
+        volumes:
+          - "{{ instance.volume_name }}:/openhab/conf"
+          - "{{ instance.volume_name }}_userdata:/openhab/userdata"
+          - "{{ instance.volume_name }}_addons:/openhab/addons"
+
+        env:
+          USER_ID: "1000"
+          GROUP_ID: "1000"
+          CRYPTO_POLICY: "unlimited"
+          EXTRA_JAVA_OPTS: "-Duser.timezone={{ openhab_timezone }}"
+
+
+        memory: "{{ openhab_memory }}"
+
+
+    - name: Check updated OpenHAB instance
+      ansible.builtin.uri:
+        url: "http://host.docker.internal:{{ instance.http_port }}/"
+        method: GET
+        status_code: [200, 302, 401, 403]
+      register: updated_health
+      retries: "{{ healthcheck_retries }}"
+      delay: "{{ healthcheck_delay }}"
+      until: updated_health is succeeded
+
+  rescue:
+
+    - name: Rollback to previous image
+      community.docker.docker_container:
+        name: "{{ instance.name }}"
+        image: "{{ previous_image }}"
+        state: started
+        restart_policy: unless-stopped
+        recreate: true
+
+        published_ports:
+          - "127.0.0.1:{{ instance.http_port }}:8080"
+
+        networks:
+          - name: "{{ docker_network }}"
+
+        volumes:
+          - "{{ instance.volume_name }}:/openhab/conf"
+          - "{{ instance.volume_name }}_userdata:/openhab/userdata"
+          - "{{ instance.volume_name }}_addons:/openhab/addons"
+
+        env:
+          USER_ID: "1000"
+          GROUP_ID: "1000"
+          CRYPTO_POLICY: "unlimited"
+          EXTRA_JAVA_OPTS: "-Duser.timezone={{ openhab_timezone }}"
+
+    - name: Verify rollback
+      ansible.builtin.uri:
+        url: "http://host.docker.internal:{{ instance.http_port }}/"
+        method: GET
+        status_code: [200, 302, 401, 403]
+      register: rollback_health
+      retries: 12
+      delay: 10
+      until: rollback_health is succeeded
+
+    - name: Report update failure
+      ansible.builtin.fail:
+        msg: "Update failed. Previous image {{ previous_image }} restored."

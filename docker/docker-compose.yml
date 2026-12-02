@@ -1,0 +1,15 @@
+
+services:
+  ansible:
+    build:
+      context: ./ansible
+      dockerfile: Dockerfile
+    image: openhab-ansible-controller:local
+    working_dir: /workspace
+    volumes:
+      - ../:/workspace
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      ANSIBLE_CONFIG: /workspace/ansible/ansible.cfg
+      ANSIBLE_HOST_KEY_CHECKING: "False"
+      PYTHONUNBUFFERED: "1"

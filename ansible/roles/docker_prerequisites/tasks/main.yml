@@ -1,0 +1,13 @@
+---
+- name: Check Docker daemon
+  community.docker.docker_host_info:
+  register: docker_info
+
+- name: Display Docker information
+  ansible.builtin.debug:
+    msg: "Docker connection successful"
+
+- name: Create Docker network
+  community.docker.docker_network:
+    name: "{{ docker_network }}"
+    state: present

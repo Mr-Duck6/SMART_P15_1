@@ -1,0 +1,25 @@
+all:
+  children:
+    openhab:
+      hosts:
+        localhost:
+          ansible_connection: local
+          ansible_python_interpreter: /usr/local/bin/python
+
+      vars:
+        deployment_environment: lab
+
+        docker_network: openhab-net
+
+        openhab_image: openhab/openhab:4.3.6
+
+        openhab_instances:
+          - name: openhab-master
+            role: master
+            http_port: 8080
+            volume_name: openhab_master_conf
+
+          - name: openhab-slave
+            role: slave
+            http_port: 8081
+            volume_name: openhab_slave_conf

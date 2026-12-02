@@ -1,0 +1,50 @@
+---
+- name: Install Java and dependencies
+  ansible.builtin.apt:
+    name:
+      - openjdk-17-jre
+      - apt-transport-https
+      - curl
+      - gnupg
+    state: present
+    update_cache: true
+
+- name: Create OpenHAB group
+  ansible.builtin.group:
+    name: openhab
+    system: true
+    state: present
+
+- name: Create OpenHAB user
+  ansible.builtin.user:
+    name: openhab
+    group: openhab
+    system: true
+    home: /var/lib/openhab
+    create_home: true
+    shell: /usr/sbin/nologin
+
+- name: Download OpenHAB repository key
+  ansible.builtin.get_url:
+    url: https://openhab.jfrog.io/artifactory/api/gpg/key/public
+    dest: /usr/share/keyrings/openhab.gpg
+    mode: "0644"
+
+- name: Add OpenHAB repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/openhab.gpg] https://openhab.jfrog.io/artifactory/openhab-linuxpkg stable main"
+    filename: openhab
+    state: present
+
+- name: Install OpenHAB
+  ansible.builtin.apt:
+    name: openhab
+    state: present
+    update_cache: true
+
+- name: Enable OpenHAB service
+  ansible.builtin.systemd:
+    name: openhab
+    enabled: true
+    state: started
+    

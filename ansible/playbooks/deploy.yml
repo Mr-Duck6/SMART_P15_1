@@ -1,0 +1,13 @@
+---
+- name: Deploy OpenHAB infrastructure
+  hosts: openhab
+  gather_facts: false
+
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/vault.yml
+
+  roles:
+    - docker_prerequisites
+    - openhab
+    - load_balancer

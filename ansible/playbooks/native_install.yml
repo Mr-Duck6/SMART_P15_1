@@ -1,0 +1,8 @@
+---
+- name: Install OpenHAB on Linux
+  hosts: openhab_native
+  become: true
+  gather_facts: true
+
+  roles:
+    - openhab_native

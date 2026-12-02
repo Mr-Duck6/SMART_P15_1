@@ -1,0 +1,16 @@
+# Ansible
+*.retry
+.vault-pass
+
+# Secrets
+ansible/group_vars/vault.yml
+
+# Generated configuration
+runtime/nginx.conf
+
+# Python
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/

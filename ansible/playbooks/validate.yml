@@ -1,0 +1,29 @@
+---
+- name: Validate OpenHAB deployment
+  hosts: openhab
+  gather_facts: false
+
+  vars_files:
+    - ../group_vars/all.yml
+
+  tasks:
+    - name: Check OpenHAB instances
+      ansible.builtin.uri:
+        url: "http://host.docker.internal:{{ item.http_port }}/"
+        method: GET
+        status_code: [200, 302, 401, 403]
+      loop: "{{ openhab_instances }}"
+      register: openhab_checks
+      retries: 12
+      delay: 10
+      until: openhab_checks is succeeded
+
+    - name: Check NGINX load balancer
+      ansible.builtin.uri:
+        url: "http://host.docker.internal:{{ nginx_http_port }}/"
+        method: GET
+        status_code: [200, 302, 401, 403]
+      register: nginx_check
+      retries: 12
+      delay: 5
+      until: nginx_check is succeeded

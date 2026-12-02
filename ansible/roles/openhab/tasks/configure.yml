@@ -1,0 +1,23 @@
+﻿---
+- name: Ensure OpenHAB Items directory exists
+  community.docker.docker_container_exec:
+    container: "{{ item.name }}"
+    argv:
+      - mkdir
+      - -p
+      - /openhab/conf/items
+  loop: "{{ openhab_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Copy deployment Items configuration
+  community.docker.docker_container_copy_into:
+    container: "{{ item.name }}"
+    path: /workspace/openhab/conf/items/deployment.items
+    container_path: /openhab/conf/items/deployment.items
+    owner_id: 1000
+    group_id: 1000
+    mode: "0644"
+  loop: "{{ openhab_instances }}"
+  loop_control:
+    label: "{{ item.name }}"

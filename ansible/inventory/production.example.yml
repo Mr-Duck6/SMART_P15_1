@@ -1,0 +1,17 @@
+all:
+  children:
+    openhab:
+      hosts:
+        master01:
+          ansible_host: 192.0.2.10
+          ansible_user: ubuntu
+          openhab_role: master
+
+        slave01:
+          ansible_host: 192.0.2.11
+          ansible_user: ubuntu
+          openhab_role: slave
+
+      vars:
+        deployment_environment: production
+        openhab_version: "4.3.6"

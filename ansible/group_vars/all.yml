@@ -1,0 +1,30 @@
+# Environment
+deployment_environment: lab
+
+# OpenHAB
+openhab_image: openhab/openhab:4.3.6
+openhab_timezone: Europe/Kyiv
+openhab_memory: 1g
+
+# Instances
+openhab_instances:
+  - name: openhab-master
+    role: master
+    http_port: 8080
+    volume_name: openhab_master_conf
+
+  - name: openhab-slave
+    role: slave
+    http_port: 8081
+    volume_name: openhab_slave_conf
+
+# Docker
+docker_network: openhab-net
+
+# NGINX
+nginx_container_name: openhab-lb
+nginx_http_port: 8088
+
+# Health checks
+healthcheck_retries: 30
+healthcheck_delay: 10

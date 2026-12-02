@@ -1,0 +1,53 @@
+﻿---
+- name: Create OpenHAB persistent volumes
+  community.docker.docker_volume:
+    name: "{{ item.0.volume_name }}{{ item.1 }}"
+    state: present
+  loop: "{{ openhab_instances | product(['', '_userdata', '_addons']) | list }}"
+  loop_control:
+    label: "{{ item.0.volume_name }}{{ item.1 }}"
+
+- name: Start OpenHAB containers
+  community.docker.docker_container:
+    name: "{{ item.name }}"
+    image: "{{ openhab_image }}"
+    state: started
+    restart_policy: unless-stopped
+    pull: missing
+    recreate: false
+    published_ports:
+      - "127.0.0.1:{{ item.http_port }}:8080"
+    networks:
+      - name: "{{ docker_network }}"
+    volumes:
+      - "{{ item.volume_name }}:/openhab/conf"
+      - "{{ item.volume_name }}_userdata:/openhab/userdata"
+      - "{{ item.volume_name }}_addons:/openhab/addons"
+    env:
+      USER_ID: "1000"
+      GROUP_ID: "1000"
+      CRYPTO_POLICY: "unlimited"
+      EXTRA_JAVA_OPTS: "-Duser.timezone={{ openhab_timezone }}"
+    memory: "{{ openhab_memory }}"
+    labels:
+      com.example.openhab.role: "{{ item.role }}"
+      com.example.openhab.environment: "{{ deployment_environment }}"
+  loop: "{{ openhab_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Wait for OpenHAB HTTP endpoints
+  ansible.builtin.uri:
+    url: "http://host.docker.internal:{{ item.http_port }}/"
+    method: GET
+    status_code: [200, 302, 401, 403]
+  loop: "{{ openhab_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: endpoint_result
+  retries: "{{ healthcheck_retries }}"
+  delay: "{{ healthcheck_delay }}"
+  until: endpoint_result is succeeded
+
+- name: Configure OpenHAB instances
+  ansible.builtin.include_tasks: configure.yml

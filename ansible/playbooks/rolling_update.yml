@@ -1,0 +1,28 @@
+---
+- name: Rolling update OpenHAB instances
+  hosts: openhab
+  gather_facts: false
+  serial: 1
+
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/vault.yml
+
+  vars:
+    target_image: "{{ requested_openhab_image | default(openhab_image) }}"
+
+  tasks:
+    - name: Validate target image
+      ansible.builtin.assert:
+        that:
+          - target_image is match('^openhab/openhab:[A-Za-z0-9._-]+$')
+        fail_msg: "Specify a valid OpenHAB image tag"
+
+    - name: Update OpenHAB instances sequentially
+      ansible.builtin.include_role:
+        name: openhab
+        tasks_from: rolling_update
+      loop: "{{ openhab_instances }}"
+      loop_control:
+        loop_var: instance
+        label: "{{ instance.name }}"
